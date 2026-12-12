@@ -1,0 +1,14 @@
+# Zera runtime defaults. User-specific overrides live in the user config folder.
+hotkeys:
+  double_tap_ms: 400
+  tap_max_hold_ms: 300
+  silence_ms: 1500
+  combo_delay_ms: 150
+  double_tap_hold: false
+
+# Voice starts only after the user double-taps Ctrl. Captured audio stays in
+# memory for this utterance and is passed to faster-whisper on this computer.
+voice_input:
+  max_recording_seconds: 30
+  model_size: small # tiny, base, small, medium, or large-v3
+  language: auto # auto-detect, or a Whisper language code such as en, fr, ar

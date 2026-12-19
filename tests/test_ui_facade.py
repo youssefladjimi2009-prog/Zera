@@ -118,8 +118,16 @@ class UiFacadeTests(unittest.TestCase):
                 controls_page.findChild(QComboBox, "cursor_pointer_style")
             )
         finally:
-            window.close()
-            app.processEvents()
+            # This test shares QApplication with the rest of the suite and
+            # never starts QApplication.exec(). MainWindow normally queues
+            # app.quit() when it closes; dispatching that request here can
+            # tear down QtWebEngine while pytest still owns other widgets.
+            # Keep the production close cleanup, but suppress only that
+            # process-exit request while this test drains its close events.
+            with patch.object(implementation, "QTimer") as timers:
+                timers.singleShot = lambda *_args: None
+                window.close()
+                app.processEvents()
             show_setup.assert_not_called()
 
 

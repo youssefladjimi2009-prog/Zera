@@ -123,11 +123,12 @@ class UiFacadeTests(unittest.TestCase):
             # app.quit() when it closes; dispatching that request here can
             # tear down QtWebEngine while pytest still owns other widgets.
             # Keep the production close cleanup, but suppress only that
-            # process-exit request while this test drains its close events.
+            # process-exit request. The close event itself is synchronous;
+            # pumping all application events here can tear down native Qt
+            # widgets owned by other tests.
             with patch.object(implementation, "QTimer") as timers:
                 timers.singleShot = lambda *_args: None
                 window.close()
-                app.processEvents()
             show_setup.assert_not_called()
 
 

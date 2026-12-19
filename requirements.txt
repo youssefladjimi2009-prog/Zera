@@ -2,13 +2,13 @@
 # pip skips any line whose sys_platform marker does not match your OS, so this
 # one file serves Windows, macOS and Linux. `python setup.py` runs it for you.
 
-# Version bounds: the lower bound is what the app is developed against, the
-# upper bound stops the next MAJOR release of a dependency from breaking every
-# fresh clone on the day it ships. Minor and patch updates flow in freely.
+# Most dependencies accept compatible minor and patch updates. Keep Qt pinned
+# to the versions in uv.lock so source installs and release builds use the same
+# tested PySide6 and QtWebEngine pair.
 
 # ── Core: UI, audio, Gemini Live ──────────────────────────────────────────────
-PySide6>=6.6,<7
-PySide6-WebEngine>=6.6,<7
+PySide6==6.12.0
+PySide6-WebEngine==6.12.0.140
 packaging>=24,<27
 # PyQt6 is an optional alternate binding for compatibility checks.
 pynput>=1.7.7,<2

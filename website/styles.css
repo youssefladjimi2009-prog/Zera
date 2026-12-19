@@ -157,7 +157,8 @@ h2 { margin-bottom: 0; font-size: clamp(36px, 4.2vw, 53px); font-weight: 520; li
 .download-button { min-height: 42px; border-radius: 9px; font-size: 11px; }
 .download-secondary { color: #91d4ea; font-size: 10px; }
 .download-secondary:hover { color: #d9f6ff; }
-.platform-downloads[hidden] { display: none; }
+.platform-downloads[hidden], .download-button[hidden] { display: none; }
+.download-status { color: #a6dff1; font-size: 11px; line-height: 1.6; margin: 12px 0 18px; }
 .platform-downloads + .code-heading { margin-top: 3px; }
 .install-description { margin: 14px 0 20px; color: #91a6b7; font-size: 11px; line-height: 1.75; }
 .code-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: #708b9d; font-size: 8px; letter-spacing: .15em; }

@@ -1,7 +1,7 @@
 const defaultRepository = "youssefladjimi2009-prog/Zera";
 const sourceRepository = inferSourceRepository();
 const sourceRepositoryUrl = `https://github.com/${sourceRepository}`;
-const latestReleaseUrl = `${sourceRepositoryUrl}/releases/latest`;
+const releasesUrl = `${sourceRepositoryUrl}/releases`;
 
 function inferSourceRepository() {
   const owner = window.location.hostname.match(/^([^.]+)\.github\.io$/i)?.[1];
@@ -15,8 +15,8 @@ const platforms = {
     tab: "tab-windows",
     label: "WINDOWS · 64-BIT",
     title: "Download Zera for Windows",
-    release: "Release details",
-    description: "Download the official Setup.exe installer. It will always point to the latest GitHub Release for this project.",
+    release: "Release history",
+    description: "Check for the Windows installer in the latest published release, or follow the source steps below.",
     caveat: "Downloads come from GitHub Releases. Open release details to check the version and published checksums.",
     commands: [
       "git clone https://github.com/youssefladjimi2009-prog/Zera.git",
@@ -32,8 +32,8 @@ const platforms = {
     tab: "tab-macos",
     label: "MACOS · TERMINAL",
     title: "Download Zera for macOS",
-    description: "Choose the Apple silicon or Intel app archive. Unzip it and move Zera.app to Applications. Source setup is available below.",
-    release: "View source on GitHub",
+    description: "When a build is available, choose the Apple silicon or Intel archive. Source setup is available below.",
+    release: "Release history",
     caveat: "macOS downloads include separate Apple silicon and Intel apps. These builds are unsigned and may show a Gatekeeper warning.",
     commands: [
       "git clone https://github.com/youssefladjimi2009-prog/Zera.git",
@@ -49,8 +49,8 @@ const platforms = {
     tab: "tab-linux",
     label: "LINUX · BASH",
     title: "Download Zera for Linux",
-    description: "The portable archive targets Linux x86_64. Extract it, then open the folder and run ./run-zera.sh. Source setup is available below.",
-    release: "View source on GitHub",
+    description: "Check for the Linux x86_64 archive in the latest published release, or follow the source steps below.",
+    release: "Release history",
     caveat: "The Linux archive targets x86_64. Desktop automation works best on X11/Xorg; Wayland restricts cross-app controls.",
     commands: [
       "git clone https://github.com/youssefladjimi2009-prog/Zera.git",
@@ -76,11 +76,7 @@ function updateRepositoryLinks() {
       .replace("https://github.com/youssefladjimi2009-prog/Zera.git", `${sourceRepositoryUrl}.git`)
       .replace("cd Zera", `cd ${sourceRepository.split("/").at(-1)}`));
   }
-  const windowsDownload = document.querySelector("#download-windows .download-button");
-  if (windowsDownload) {
-    const installer = "Zera-Windows-Setup.exe";
-    windowsDownload.href = `${latestReleaseUrl}/download/${installer}`;
-  }
+  document.getElementById("release-link").href = releasesUrl;
 }
 
 const tabs = [...document.querySelectorAll(".platform-tab")];
@@ -88,6 +84,52 @@ const panel = document.getElementById("install-panel");
 const copyButton = document.getElementById("copy-command");
 const copyStatus = document.getElementById("copy-status");
 let selectedPlatform = "windows";
+let releaseState = "checking";
+const availableAssets = new Map();
+
+function updateDownloads() {
+  const buttons = [...document.querySelectorAll(`#download-${selectedPlatform} [data-asset]`)];
+  let count = 0;
+  for (const button of buttons) {
+    const url = availableAssets.get(button.dataset.asset);
+    button.hidden = !url;
+    if (url) {
+      button.href = url;
+      count += 1;
+    } else {
+      button.removeAttribute("href");
+    }
+  }
+  for (const name of Object.keys(platforms)) {
+    document.getElementById(`download-${name}`).hidden = name !== selectedPlatform || count === 0;
+  }
+  const status = document.getElementById("download-status");
+  status.hidden = count > 0;
+  status.textContent = releaseState === "checking" ? "Checking published builds…"
+    : releaseState === "error" ? "Build availability could not be checked. View release history or use the source steps below."
+    : "No published build for this platform yet. View release history or use the source steps below.";
+}
+
+async function checkPublishedBuilds() {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${sourceRepository}/releases/latest`);
+    if (response.status === 404) {
+      releaseState = "empty";
+    } else {
+      if (!response.ok) throw new Error("Release lookup failed");
+      const release = await response.json();
+      for (const asset of release.assets || []) {
+        if (asset.name && asset.browser_download_url) {
+          availableAssets.set(asset.name, asset.browser_download_url);
+        }
+      }
+      releaseState = "ready";
+    }
+  } catch {
+    releaseState = "error";
+  }
+  updateDownloads();
+}
 
 function selectPlatform(name) {
   const info = platforms[name];
@@ -105,11 +147,11 @@ function selectPlatform(name) {
   document.getElementById("platform-description").textContent = info.description;
   const releaseLink = document.getElementById("release-link");
   releaseLink.textContent = `${info.release} ↗`;
-  releaseLink.href = name === "windows" ? latestReleaseUrl : sourceRepositoryUrl;
+  releaseLink.href = releasesUrl;
   for (const platformName of Object.keys(platforms)) {
     document.getElementById(`download-${platformName}`).hidden = platformName !== name;
   }
-  document.getElementById("release-link").href = name === "windows" ? latestReleaseUrl : sourceRepositoryUrl;
+  updateDownloads();
   document.getElementById("install-commands").textContent = info.commands.join("\n");
   document.getElementById("platform-note").innerHTML = info.note;
   const caveat = document.getElementById("platform-caveat");
@@ -162,3 +204,4 @@ nav.addEventListener("click", (event) => {
 document.getElementById("year").textContent = String(new Date().getFullYear());
 updateRepositoryLinks();
 selectPlatform("windows");
+checkPublishedBuilds();

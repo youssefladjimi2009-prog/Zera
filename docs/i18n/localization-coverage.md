@@ -9,8 +9,8 @@ literal strings passed to `_tr`, `_t`, `tr`, `translate`, and `in_language` in
 `gui/`, plus literal copy in settings rows, sections, and toggle rows that opt
 into a translator. Strict mode fails for untranslated phrases, missing/extra
 catalog entries, placeholder mismatches, and locale load errors. Its current
-scope is 549 helper/settings call sites and 463 distinct phrases; the checked
-catalogs cover all 463 phrases with no catalog or placeholder issues.
+scope is 559 helper/settings call sites and 471 distinct phrases; the checked
+catalogs cover all 471 phrases with no catalog or placeholder issues.
 
 The app now retranslates catalog-backed text across live Qt labels, buttons,
 menus, tabs, list items, tooltips, placeholders, and accessibility text during
@@ -28,7 +28,7 @@ incremental migration and review.
 
 ## Latest verification
 
-`python -m tools.i18n_coverage --strict` reports **549 call sites**, **463
+`python -m tools.i18n_coverage --strict` reports **559 call sites**, **471
 phrases**, no untranslated phrases, and no catalog missing/extra keys, load
 errors, or placeholder mismatches. The catalog loader rejects duplicate JSON
 keys. General

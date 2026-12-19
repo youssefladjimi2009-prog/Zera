@@ -654,6 +654,17 @@
     "Settings restored": "Settings restored",
     "Switch to Online Gemini Live and clear both provider selections. Saved credentials are kept.": "Switch to Online Gemini Live and clear both provider selections. Saved credentials are kept.",
     "This resets JARVIS settings and removes saved API keys and provider credentials. A private backup will be created first. Conversations and saved memory are not changed. Continue?": "This resets JARVIS settings and removes saved API keys and provider credentials. A private backup will be created first. Conversations and saved memory are not changed. Continue?",
-    "Use Online Gemini Live and clear the Online and Offline provider selections? Saved credentials will remain available.": "Use Online Gemini Live and clear the Online and Offline provider selections? Saved credentials will remain available."
+    "Use Online Gemini Live and clear the Online and Offline provider selections? Saved credentials will remain available.": "Use Online Gemini Live and clear the Online and Offline provider selections? Saved credentials will remain available.",
+    "#167bff   (custom hex colour)": "#167bff   (custom hex colour)",
+    "Camera access is off": "Camera access is off",
+    "Camera unavailable": "Camera unavailable",
+    "Enable Local camera preview in Settings → Computer Permissions, then press CAMERA again. Enabling permission does not start the camera.": "Enable Local camera preview in Settings → Computer Permissions, then press CAMERA again. Enabling permission does not start the camera.",
+    "Hide Zera to system tray": "Hide Zera to system tray",
+    "Keep Zera available from the system tray without keeping the full workspace visible.": "Keep Zera available from the system tray without keeping the full workspace visible.",
+    "Open Settings": "Open Settings",
+    "Restore Zera from its tray icon whenever you need the full interface.": "Restore Zera from its tray icon whenever you need the full interface.",
+    "Zera remains in the tray; voice activates only from its shortcut.": "Zera remains in the tray; voice activates only from its shortcut.",
+    "Zera starts in the tray. Voice capture remains off until you activate it.": "Zera starts in the tray. Voice capture remains off until you activate it.",
+    "Zera stays in the system tray": "Zera stays in the system tray"
   }
 }

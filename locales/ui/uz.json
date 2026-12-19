@@ -654,6 +654,17 @@
     "Settings restored": "Sozlamalar tiklandi",
     "Switch to Online Gemini Live and clear both provider selections. Saved credentials are kept.": "Online Gemini Live ga o?ting va Online hamda Offline provayder tanlovlarini tozalang. Saqlangan hisob ma?lumotlari qoladi.",
     "This resets JARVIS settings and removes saved API keys and provider credentials. A private backup will be created first. Conversations and saved memory are not changed. Continue?": "JARVIS sozlamalari va saqlangan API kalitlari tozalanadi. Avval maxfiy zaxira yaratiladi. Suhbatlar va xotira o?zgarmaydi. Davom etilsinmi?",
-    "Use Online Gemini Live and clear the Online and Offline provider selections? Saved credentials will remain available.": "Online Gemini Live dan foydalanib, ikkala profildagi provayder tanlovlarini tozalaysizmi? Hisob ma?lumotlari saqlanadi."
+    "Use Online Gemini Live and clear the Online and Offline provider selections? Saved credentials will remain available.": "Online Gemini Live dan foydalanib, ikkala profildagi provayder tanlovlarini tozalaysizmi? Hisob ma?lumotlari saqlanadi.",
+    "#167bff   (custom hex colour)": "#167bff   (maxsus HEX rang)",
+    "Camera access is off": "Kameraga kirish o‘chirilgan",
+    "Camera unavailable": "Kamera mavjud emas",
+    "Enable Local camera preview in Settings → Computer Permissions, then press CAMERA again. Enabling permission does not start the camera.": "Sozlamalar → Kompyuter ruxsatlari bo‘limida Mahalliy kamera ko‘rinishini yoqing, keyin KAMERA tugmasini yana bosing. Ruxsat berish kamerani ishga tushirmaydi.",
+    "Hide Zera to system tray": "Zera’ni tizim tepsisiga yashirish",
+    "Keep Zera available from the system tray without keeping the full workspace visible.": "To‘liq ish maydonini ko‘rsatmasdan Zera’ni tizim tepsisidan ochish imkonini qoldiring.",
+    "Open Settings": "Sozlamalarni ochish",
+    "Restore Zera from its tray icon whenever you need the full interface.": "To‘liq interfeys kerak bo‘lganda Zera’ni tizim tepsisidagi belgisidan tiklang.",
+    "Zera remains in the tray; voice activates only from its shortcut.": "Zera tizim tepsisida qoladi; ovozli kiritish faqat klaviatura yorlig‘i orqali yoqiladi.",
+    "Zera starts in the tray. Voice capture remains off until you activate it.": "Zera tizim tepsisida ishga tushadi. Faollashtirmaguningizcha ovoz yozuvi o‘chiq bo‘ladi.",
+    "Zera stays in the system tray": "Zera tizim tepsisida qoladi"
   }
 }

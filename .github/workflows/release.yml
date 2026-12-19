@@ -1,0 +1,330 @@
+name: Release
+run-name: Release / ${{ github.ref_name }} / ${{ github.event_name }}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Do not cancel a running release build. Each successful main push should
+# retain its own artifact; duplicate version publication is handled below.
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Cross-platform test suite
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/tests.yml
+
+  portable:
+    name: Build ${{ matrix.target }}
+    needs: tests
+    if: >-
+      always() &&
+      (github.event_name == 'pull_request' || needs.tests.result == 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macOS-arm64
+            os: macos-15
+          - target: macOS-x86_64
+            os: macos-15-intel
+          - target: Linux-x86_64
+            os: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Read build version
+        id: release
+        shell: bash
+        run: |
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux desktop libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libasound2 libdbus-1-3 libegl1 libfontconfig1 libgl1 libglib2.0-0 \
+            libice6 libnss3 libpulse0 libsm6 libva-drm2 libx11-xcb1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 \
+            libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 libxrender1
+
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install "pyinstaller>=6.22.3,<7" "pyinstaller-hooks-contrib>=2026.8"
+
+      - name: Create macOS application icon
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          iconset="assets/desktop/zera.iconset"
+          mkdir -p "$iconset"
+          python - "$iconset" <<'PY'
+          from pathlib import Path
+          import sys
+          from PIL import Image
+
+          source = Image.open("assets/desktop/agent_logo.png").convert("RGBA")
+          iconset = Path(sys.argv[1])
+          for size, filename in (
+              (16, "icon_16x16.png"), (32, "icon_16x16@2x.png"),
+              (32, "icon_32x32.png"), (64, "icon_32x32@2x.png"),
+              (128, "icon_128x128.png"), (256, "icon_128x128@2x.png"),
+              (256, "icon_256x256.png"), (512, "icon_256x256@2x.png"),
+              (512, "icon_512x512.png"), (1024, "icon_512x512@2x.png"),
+          ):
+              source.resize((size, size), Image.Resampling.LANCZOS).save(iconset / filename)
+          PY
+          iconutil -c icns "$iconset" -o assets/desktop/zera.icns
+          echo "JARVIS_BUILD_ICON=$GITHUB_WORKSPACE/assets/desktop/zera.icns" >> "$GITHUB_ENV"
+
+      - name: Build PyInstaller application
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m PyInstaller --noconfirm --clean JARVIS.spec
+
+      - name: Package portable release archive
+        run: python tools/package_portable_release.py --output release
+
+      - name: Upload portable release
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zera-${{ matrix.target }}-${{ steps.release.outputs.version }}
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+  package:
+    name: Build and validate Windows distribution
+    needs: tests
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+      should_publish: ${{ steps.release.outputs.should_publish }}
+    if: >-
+      always() &&
+      (github.event_name == 'pull_request' || needs.tests.result == 'success')
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Validate version and determine release eligibility
+        id: release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $version = (python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])").Trim()
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not read the project version from pyproject.toml."
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Expected a stable MAJOR.MINOR.PATCH version, got '$version'."
+          }
+
+          $tag = "v$version"
+          $shouldPublish = "false"
+          $isMainRef = $env:GITHUB_REF -eq "refs/heads/main"
+          $isReleaseEvent = $env:GITHUB_EVENT_NAME -in @("push", "workflow_dispatch")
+
+          if ($isMainRef -and $isReleaseEvent) {
+            $tagUri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag"
+            $headers = @{
+              Accept = "application/vnd.github+json"
+              Authorization = "Bearer $env:GH_TOKEN"
+              "X-GitHub-Api-Version" = "2022-11-28"
+            }
+
+            try {
+              $null = Invoke-RestMethod -Method Get -Uri $tagUri -Headers $headers
+              Write-Host "Version $version is already released as $tag. The build artifact will still be uploaded; duplicate publication is skipped."
+            }
+            catch {
+              $statusCode = 0
+              if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
+                $statusCode = [int]$_.Exception.Response.StatusCode
+              }
+
+              if ($statusCode -eq 404) {
+                $shouldPublish = "true"
+                Write-Host "Version $version has not been released. This main-branch build is eligible to publish $tag."
+              }
+              else {
+                throw "Could not verify release tag '$tag' (HTTP status $statusCode). Refusing to publish without a reliable tag check. $($_.Exception.Message)"
+              }
+            }
+          }
+          else {
+            Write-Host "This is a validation build. GitHub Releases are published only from main."
+          }
+
+          $outputs = @(
+            "version=$version"
+            "tag=$tag"
+            "should_publish=$shouldPublish"
+          ) -join "`n"
+          [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, "$outputs`n")
+
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # NumPy's default x86-64 baseline is x86-64-v2 (SSE4.1/SSE4.2).
+          # Build on a clean Windows runner with no SIMD baseline while keeping
+          # NumPy's runtime-dispatched kernels enabled.
+          python -m pip install --no-binary=numpy --config-settings=setup-args=-Dcpu-baseline=none "numpy==2.5.5"
+          python -m pip install -r requirements.txt
+          python -c "import numpy as np; assert np.__version__ == '2.5.5', np.__version__; print('Release NumPy:', np.__version__); np.show_runtime()"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install "pyinstaller>=6.22.3,<7" "pyinstaller-hooks-contrib>=2026.8"
+
+      - name: Install Velopack CLI
+        run: dotnet tool install --global vpk --version 1.2.161
+
+      - name: Build the JARVIS application
+        run: python tools/build_release.py --output release
+
+      - name: Verify Windows release package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $requiredFiles = @(
+            "release/releases.stable.json"
+          )
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path $file -PathType Leaf)) {
+              throw "Required release output is missing: $file"
+            }
+          }
+
+          if (@(Get-ChildItem release -File -Filter "*-full.nupkg").Count -eq 0) {
+            throw "Velopack did not produce the required full update package (*-full.nupkg)."
+          }
+          if (@(Get-ChildItem release -File -Filter "*Setup.exe").Count -eq 0) {
+            throw "Velopack did not produce a Setup executable."
+          }
+          if (-not (Test-Path "release/Zera-Windows-Setup.exe" -PathType Leaf)) {
+            throw "The Zera-branded Windows installer download is missing."
+          }
+
+          Get-ChildItem release -File | Select-Object Name, Length
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem release -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" }
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
+          }
+          $lines | Set-Content -Path release/SHA256SUMS.txt -Encoding ascii
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zera-Windows-${{ steps.release.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish GitHub Release
+    needs: [package, portable]
+    if: >-
+      needs.package.result == 'success' &&
+      needs.portable.result == 'success' &&
+      needs.package.outputs.should_publish == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Download validated release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: Zera-Windows-${{ needs.package.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release/windows
+
+      - name: Download macOS and Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: Zera-*-${{ needs.package.outputs.version }}
+          path: release/portable
+          merge-multiple: false
+
+      - name: Validate downloaded release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release/windows/releases.stable.json
+          compgen -G 'release/windows/*-full.nupkg' > /dev/null
+          test -s release/windows/Zera-Windows-Setup.exe
+          test -s "release/portable/Zera-macOS-arm64-${{ needs.package.outputs.version }}/Zera-macOS-arm64.zip"
+          test -s "release/portable/Zera-macOS-x86_64-${{ needs.package.outputs.version }}/Zera-macOS-x86_64.zip"
+          test -s "release/portable/Zera-Linux-x86_64-${{ needs.package.outputs.version }}/Zera-Linux-x86_64.tar.gz"
+          mkdir -p release/publish
+          cp release/windows/* release/publish/
+          cp "release/portable/Zera-macOS-arm64-${{ needs.package.outputs.version }}"/*.zip release/publish/
+          cp "release/portable/Zera-macOS-x86_64-${{ needs.package.outputs.version }}"/*.zip release/publish/
+          cp "release/portable/Zera-Linux-x86_64-${{ needs.package.outputs.version }}"/*.tar.gz release/publish/
+          rm -f release/publish/SHA256SUMS.txt
+          (cd release/publish && sha256sum * > SHA256SUMS.txt)
+          (cd release/publish && sha256sum --check SHA256SUMS.txt)
+
+      - name: Publish versioned GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ needs.package.outputs.tag }}" release/publish/* \
+            --repo "${{ github.repository }}" \
+            --title "Zera ${{ needs.package.outputs.tag }}" \
+            --generate-notes \
+            --target "${{ github.sha }}"

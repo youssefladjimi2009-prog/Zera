@@ -147,9 +147,9 @@ class CursorAssistantUiTests(unittest.TestCase):
         self.assertEqual(len(chart._samples), 30)
         self.assertEqual(chart._samples[-1], (34.0, 66.0))
 
-    def test_hud_restores_original_orbital_renderer(self):
+    def test_hud_uses_robot_portrait_for_legacy_styles(self):
         # Older config files may still contain either legacy style value. The
-        # restored JARVIS HUD always uses its original interactive orbital view.
+        # Zera HUD keeps the robot portrait as its interactive centerpiece.
         for legacy_style in ("core", "orbital"):
             with patch.object(
                 config_manager, "get_hud_style", return_value=legacy_style
@@ -161,10 +161,10 @@ class CursorAssistantUiTests(unittest.TestCase):
                 image.fill(Qt.GlobalColor.transparent)
                 with (
                     patch.object(canvas, "_paint_core") as core,
-                    patch.object(canvas, "_paint_orb3d") as orbital,
+                    patch.object(canvas, "_paint_robot_portrait") as portrait,
                 ):
                     canvas.render(image)
-                    orbital.assert_called_once()
+                    portrait.assert_called_once()
                     core.assert_not_called()
             finally:
                 canvas._tmr.stop()

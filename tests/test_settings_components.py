@@ -302,6 +302,7 @@ class SettingsComponentTests(unittest.TestCase):
         owner._tr = lambda text, **values: text
         owner._save_computer_access_controls = lambda *_: None
         owner._save_computer_permission_controls = lambda *_: None
+        owner._save_camera_permission_controls = lambda *_: None
         owner._save_computer_safety_controls = lambda *_: None
         owner._save_computer_temporary_access_duration = lambda *_: None
         owner._save_dashboard_https_setting = lambda *_: None

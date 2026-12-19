@@ -538,8 +538,10 @@ class CursorAssistantUiTests(unittest.TestCase):
             self.assertEqual(window._terminal_tabs.count(), 0)
             self.assertEqual(window._terminal_sessions, {})
         finally:
+            panel.close()
+            panel.deleteLater()
             window.deleteLater()
-            self.app.processEvents()
+            self.app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def test_project_editor_saves_changes_to_the_open_file(self):
         with tempfile.TemporaryDirectory() as folder:

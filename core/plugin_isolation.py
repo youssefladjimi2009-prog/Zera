@@ -215,7 +215,7 @@ def shutdown_plugin_workers(timeout: float = 2.5) -> bool:
             # Keep a bounded grace period, leaving time for kill() and reaping.
             grace_deadline = min(
                 deadline,
-                time.monotonic() + min(0.5, timeout * 0.25),
+                time.monotonic() + min(0.1, timeout * 0.1),
             )
             for process in workers:
                 if not process.is_alive():

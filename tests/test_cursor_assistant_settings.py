@@ -215,9 +215,9 @@ class CursorAssistantSettingsTests(unittest.TestCase):
         self.assertEqual(ladder[0], "gemini-3.5-flash-lite")
         self.assertNotIn(LIVE, ladder)
 
-    def test_computer_permissions_default_to_observe_only(self):
+    def test_computer_permissions_are_disabled_by_default(self):
         permissions = config_manager.get_computer_permissions()
-        self.assertTrue(permissions["observe_screen"])
+        self.assertFalse(permissions["observe_screen"])
         self.assertFalse(permissions["find_elements"])
         self.assertFalse(permissions["move_mouse"])
         self.assertFalse(permissions["click"])
@@ -246,7 +246,7 @@ class CursorAssistantSettingsTests(unittest.TestCase):
             encoding="utf-8",
         )
         permissions = config_manager.get_computer_permissions()
-        self.assertTrue(permissions["observe_screen"])
+        self.assertFalse(permissions["observe_screen"])
         self.assertFalse(permissions["click"])
         self.assertFalse(permissions["type"])
 

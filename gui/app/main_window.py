@@ -682,10 +682,10 @@ class HudCanvas(QWidget):
             if self._has_live_visual_activity():
                 self._start_animation()
             else:
-                self._tmr.setInterval(250)
-                if self._on_screen() and not self._tmr.isActive():
-                    self._step_t = time.time()
-                    self._tmr.start()
+                if self._tmr.isActive():
+                    self._tmr.stop()
+                if self._on_screen():
+                    self.update()
         else:
             interval = 16 if self._on_screen() else 250
             self._tmr.setInterval(interval)
@@ -992,10 +992,7 @@ class HudCanvas(QWidget):
             if self._has_live_visual_activity():
                 self._start_animation()
             else:
-                self._tmr.setInterval(250)
-                if not self._tmr.isActive():
-                    self._step_t = time.time()
-                    self._tmr.start()
+                self._tmr.stop()
         elif not self._tmr.isActive():
             self._step_t = time.time()
             self._tmr.start()
@@ -1038,8 +1035,11 @@ class HudCanvas(QWidget):
 
         live_activity = self._has_live_visual_activity()
         if self._low_resource_visuals and not pointer_animating and not live_activity:
-            if self._tmr.interval() != 250:
-                self._tmr.setInterval(250)
+            if self._tmr.isActive():
+                self._tmr.stop()
+            if visible:
+                self.update()
+            return
 
         self._tick += 1
         now = time.time()

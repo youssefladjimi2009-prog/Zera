@@ -546,16 +546,11 @@ def measure_input(name: str, seconds: float = 3.0, on_level=None) -> dict:
         import numpy as np
         import sounddevice as sd
 
-        actual_idx = idx
-        if actual_idx is None:
-            actual_idx = sd.default.device[0]
+        preferred_rate = _RATES.get("input", 16000)
         route = "PortAudio default"
-        if actual_idx is not None and actual_idx >= 0:
-            device = sd.query_devices(actual_idx)
-            hostapis = sd.query_hostapis()
-            route = f"{device['name']} ({hostapis[device['hostapi']]['name']})"
-
-        rate = _RATES.get("input", 16000)
+        attempts = []
+        stream = None
+        opened_rate = None
 
         def _cb(indata, _frames, _t, _status):
             block = (
@@ -571,16 +566,76 @@ def measure_input(name: str, seconds: float = 3.0, on_level=None) -> dict:
                 except Exception:
                     pass
 
-        stream = sd.RawInputStream(
-            samplerate=rate,
-            channels=1,
-            dtype="int16",
-            blocksize=int(rate / 20),
-            device=idx,
-            callback=_cb,
-        )
-        with stream:
+        # The live voice capture can fall back to the microphone's native
+        # sample rate, but the Settings TEST used to insist on 16 kHz. A lot
+        # of Windows endpoints (including common Realtek devices) only open at
+        # 44.1/48 kHz, so the test reported a broken microphone even though
+        # Zera could use it. Keep the selected device first, try its native
+        # rate, then try the system default if that device is unavailable.
+        candidates = [idx]
+        if idx is not None:
+            candidates.append(None)
+        for candidate in candidates:
+            try:
+                device_index = candidate
+                if device_index is None:
+                    device_index = sd.default.device[0]
+                if isinstance(device_index, int) and device_index >= 0:
+                    device = sd.query_devices(device_index, "input")
+                    hostapis = sd.query_hostapis()
+                    route = (
+                        f"{device['name']} "
+                        f"({hostapis[device['hostapi']]['name']})"
+                    )
+                    native_rate = int(
+                        round(float(device.get("default_samplerate", 0)))
+                    )
+                else:
+                    native_rate = 0
+                rates = list(
+                    dict.fromkeys(
+                        rate for rate in (preferred_rate, native_rate) if rate > 0
+                    )
+                )
+                for rate in rates:
+                    candidate_stream = None
+                    try:
+                        candidate_stream = sd.RawInputStream(
+                            samplerate=rate,
+                            channels=1,
+                            dtype="int16",
+                            blocksize=max(1, int(rate / 20)),
+                            device=candidate,
+                            callback=_cb,
+                        )
+                        candidate_stream.start()
+                        stream = candidate_stream
+                        opened_rate = rate
+                        break
+                    except Exception as exc:
+                        attempts.append(exc)
+                        if candidate_stream is not None:
+                            try:
+                                candidate_stream.close()
+                            except Exception:
+                                pass
+                if stream is not None:
+                    break
+            except Exception as exc:
+                attempts.append(exc)
+
+        if stream is None:
+            if attempts:
+                raise attempts[-1]
+            raise RuntimeError("No microphone input device is available")
+
+        try:
             time.sleep(max(0.5, float(seconds)))
+        finally:
+            try:
+                stream.stop()
+            finally:
+                stream.close()
         peak = peak_seen[0]
     except Exception as e:
         return {
@@ -589,6 +644,7 @@ def measure_input(name: str, seconds: float = 3.0, on_level=None) -> dict:
             "level": 0.0,
             "verdict": f"This microphone could not be opened: {e}",
             "device": "unknown",
+            "sample_rate": None,
         }
 
     if peak < _SILENT_PEAK:
@@ -610,6 +666,7 @@ def measure_input(name: str, seconds: float = 3.0, on_level=None) -> dict:
         "level": min(1.0, peak / 12000.0),
         "verdict": verdict,
         "device": route,
+        "sample_rate": opened_rate,
     }
 
 

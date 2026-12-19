@@ -3903,7 +3903,8 @@ class AudioDeviceOverlay(_HudOverlay):
                     )
                     text = (
                         f"peak {res['peak']}  —  {res['verdict']}  "
-                        f"[device: {res.get('device', 'unknown')}]"
+                        f"[device: {res.get('device', 'unknown')}; "
+                        f"rate: {res.get('sample_rate') or 'unknown'} Hz]"
                     )
                 else:
                     res = audio_devices.play_tone(name)

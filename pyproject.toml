@@ -1,6 +1,6 @@
 [project]
 name = "zera"
-version = "1.9.0"
+version = "1.9.1"
 description = "Desktop AI assistant with voice, chat, and permission-aware computer tools."
 readme = "README.md"
 requires-python = ">=3.12"

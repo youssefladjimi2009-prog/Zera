@@ -20,7 +20,7 @@ def main() -> int:
         relative = test_file.relative_to(repo)
         print(f"\n=== {relative} ===", flush=True)
         result = subprocess.run(
-            [sys.executable, "-m", "pytest", "-x", "-q", str(relative)],
+            [sys.executable, "tools/run_one_test_module.py", str(relative)],
             cwd=repo,
             check=False,
         )

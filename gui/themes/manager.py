@@ -14,6 +14,7 @@ import weakref
 from collections import defaultdict
 from typing import Callable, Iterable
 
+from core.qt import isdeleted
 from PyQt6.QtCore import QEvent, QObject
 from PyQt6.QtGui import QColor, QPalette
 from PyQt6.QtWidgets import QApplication, QWidget
@@ -61,6 +62,9 @@ class ThemeManager(QObject):
 
     def _capture_widget(self, widget: QWidget) -> None:
         try:
+            if isdeleted(widget):
+                self._sources.pop(widget, None)
+                return
             self._sources[widget] = (widget.styleSheet(), current_palette())
         except RuntimeError:
             self._sources.pop(widget, None)
@@ -96,6 +100,8 @@ class ThemeManager(QObject):
     def _render_widget(
         self, widget: QWidget, source: str, palette: dict[str, str]
     ) -> None:
+        if isdeleted(widget):
+            return
         target_palette = current_palette()
         replacements, ambiguous = self._replacement_map(palette, target_palette)
         rendered = source
@@ -184,6 +190,8 @@ class ThemeManager(QObject):
         self._applying = True
         try:
             for widget in self._app.allWidgets():
+                if isdeleted(widget):
+                    continue
                 source = widget.styleSheet()
                 rendered = (
                     pattern.sub(
@@ -255,13 +263,17 @@ class ThemeManager(QObject):
             if accent is not None and not apply_ui_accent(accent):
                 return False
             for widget, (source, source_palette) in list(self._sources.items()):
+                if isdeleted(widget):
+                    self._sources.pop(widget, None)
+                    continue
                 try:
                     self._render_widget(widget, source, source_palette)
                 except RuntimeError:
                     self._sources.pop(widget, None)
             self._apply_native_palette()
             for widget in self._app.allWidgets():
-                widget.update()
+                if not isdeleted(widget):
+                    widget.update()
         finally:
             self._applying = False
 
@@ -274,6 +286,8 @@ class ThemeManager(QObject):
 
         # Custom-painted controls refresh cached semantic colours explicitly.
         for widget in self._app.allWidgets():
+            if isdeleted(widget):
+                continue
             refresh = getattr(widget, "apply_jarvis_theme", None)
             if callable(refresh):
                 try:

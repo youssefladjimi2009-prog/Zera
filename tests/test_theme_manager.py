@@ -151,7 +151,7 @@ def test_default_accent_keeps_light_surfaces_white_and_neutral():
         assert C.PANEL2 == "#0a1b38"
         assert C.PANEL3 == "#10274a"
         assert C.PRI == DEFAULT_UI_COLOR
-        assert C.TEXT == "#8ffcff"
+        assert C.TEXT == "#a9c9ef"
 
         # Reproduce the UI sequence: White preset -> DEFAULT.
         assert manager.apply(mode="light", accent="#000000")

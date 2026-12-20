@@ -12,10 +12,20 @@ def main() -> int:
 
     import pytest
 
-    status = int(pytest.main(["-x", "-q", *sys.argv[1:]]))
-    sys.stdout.flush()
-    sys.stderr.flush()
-    return status
+    class _ExitAfterSessionFinish:
+        """Skip interpreter-level Qt teardown after pytest reports results."""
+
+        @pytest.hookimpl(trylast=True)
+        def pytest_sessionfinish(self, session, exitstatus):
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(int(exitstatus))
+
+    return int(
+        pytest.main(
+            ["-x", "-q", *sys.argv[1:]], plugins=[_ExitAfterSessionFinish()]
+        )
+    )
 
 
 if __name__ == "__main__":

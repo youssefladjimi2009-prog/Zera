@@ -65,22 +65,16 @@ jobs:
       - name: Run unit tests
         if: runner.os == 'Linux'
         shell: bash
-        env:
-          QT_QPA_PLATFORM: offscreen
         run: xvfb-run -a python tools/run_isolated_tests.py
 
       - name: Run unit tests
         if: runner.os == 'Windows'
         shell: pwsh
-        env:
-          QT_QPA_PLATFORM: offscreen
         run: python tools/run_isolated_tests.py
 
       - name: Run unit tests
         if: runner.os == 'macOS'
         shell: bash
-        env:
-          QT_QPA_PLATFORM: offscreen
         run: python tools/run_isolated_tests.py
 
   pyside6-binding:

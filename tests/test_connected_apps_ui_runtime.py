@@ -131,10 +131,19 @@ class InlinePool:
 
 @pytest.fixture(scope="module")
 def qapp():
+    from PyQt6.QtCore import QEvent
     from PyQt6.QtWidgets import QApplication
 
     app = QApplication.instance() or QApplication([])
     yield app
+    for widget in app.topLevelWidgets():
+        try:
+            widget.close()
+            widget.deleteLater()
+        except RuntimeError:
+            continue
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    app.processEvents()
 
 
 def _github_row():

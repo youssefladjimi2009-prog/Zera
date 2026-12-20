@@ -1,5 +1,7 @@
 """Initialize the selected Qt binding before legacy PyQt6 test imports."""
 
+import gc
+
 # The application aliases PyQt6 imports to PySide6 when PySide6 is selected.
 # HTTPX imports httpcore lazily, so prime it before PySide installs Shiboken's
 # import hook. Local-provider tests exercise the first transport after Qt setup.
@@ -31,3 +33,4 @@ def _delete_qt_widgets_after_test():
         except RuntimeError:
             continue
     app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    gc.collect()

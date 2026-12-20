@@ -39,11 +39,6 @@ for _stream in ("stdout", "stderr"):
 
 # PySide6 is Zera's Qt runtime. Load the compatibility alias before command or
 # UI modules that retain historical PyQt6 import paths.
-# HTTPX imports httpcore lazily on the first request. Import it before PySide
-# installs Shiboken's import hook; loading it later can trigger cyclic GC inside
-# the hook after Qt has created objects.
-import httpcore as _httpcore  # noqa: F401
-
 from core import qt as _qt_binding  # noqa: F401
 
 # CLI dispatch must happen before the packaged updater. Otherwise Velopack may

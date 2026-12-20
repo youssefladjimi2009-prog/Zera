@@ -71,7 +71,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           QT_API: pyqt6
-        run: xvfb-run -a python -m pytest -x -q tests
+        run: xvfb-run -a python tools/run_isolated_tests.py
 
       - name: Run unit tests
         if: runner.os == 'Windows'
@@ -79,7 +79,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           QT_API: pyqt6
-        run: python -m pytest -x -q tests
+        run: python tools/run_isolated_tests.py
 
       - name: Run unit tests
         if: runner.os == 'macOS'
@@ -87,7 +87,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           QT_API: pyqt6
-        run: python -m pytest -x -q tests
+        run: python tools/run_isolated_tests.py
 
   pyside6-binding:
     name: PySide6 binding / Ubuntu / Python 3.14

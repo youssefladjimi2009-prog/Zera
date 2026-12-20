@@ -38,6 +38,7 @@ def test_preview_is_explicitly_labelled_and_uses_only_visual_fake_level():
         assert pill.status_label.text() == "PREVIEW · MIC OFF"
         assert pill.orb.state == "preview"
         assert pill._demo_timer.isActive()
+        pill._demo_timer.stop()
         assert pill.orb._target_level == 0.0
         pill._advance_demo()
         assert 0.0 < pill.orb._target_level <= 0.82

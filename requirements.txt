@@ -7,8 +7,8 @@
 # tested PySide6 and QtWebEngine pair.
 
 # ── Core: UI, audio, Gemini Live ──────────────────────────────────────────────
-PySide6==6.12.0
-PySide6-WebEngine==6.12.0.140
+PySide6==6.12.1
+PySide6-WebEngine==6.12.1.140
 packaging>=24,<27
 # PyQt6 is an optional alternate binding for compatibility checks.
 pynput>=1.7.7,<2

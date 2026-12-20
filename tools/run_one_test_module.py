@@ -17,8 +17,6 @@ def main() -> int:
 
         @pytest.hookimpl(trylast=True)
         def pytest_sessionfinish(self, session, exitstatus):
-            sys.stdout.flush()
-            sys.stderr.flush()
             os._exit(int(exitstatus))
 
     return int(

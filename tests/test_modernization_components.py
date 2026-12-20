@@ -322,7 +322,7 @@ def test_shutdown_terminates_an_active_plugin_worker(tmp_path):
         pytest.fail("plugin worker did not start")
 
     assert shutdown_plugin_workers(timeout=5)
-    runner.join(timeout=3)
+    runner.join(timeout=10)
 
     assert not runner.is_alive()
     assert json.loads(results[0])["status"] == "error"

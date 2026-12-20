@@ -59,9 +59,6 @@ jobs:
       - name: Install project dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Install the alternate Qt binding for the full suite
-        run: python -m pip install "PyQt6>=6.6,<7" "PyQt6-WebEngine>=6.6,<7"
-
       - name: Validate UI translation coverage and catalogs
         run: python -m tools.i18n_coverage --strict
 
@@ -70,7 +67,6 @@ jobs:
         shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
-          QT_API: pyqt6
         run: xvfb-run -a python tools/run_isolated_tests.py
 
       - name: Run unit tests
@@ -78,7 +74,6 @@ jobs:
         shell: pwsh
         env:
           QT_QPA_PLATFORM: offscreen
-          QT_API: pyqt6
         run: python tools/run_isolated_tests.py
 
       - name: Run unit tests
@@ -86,7 +81,6 @@ jobs:
         shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
-          QT_API: pyqt6
         run: python tools/run_isolated_tests.py
 
   pyside6-binding:

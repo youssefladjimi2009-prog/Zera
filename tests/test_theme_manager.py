@@ -147,9 +147,9 @@ def test_default_accent_keeps_light_surfaces_white_and_neutral():
         assert C.PRI == "#ffffff"
         assert manager.apply(accent=DEFAULT_UI_COLOR)
         assert C.BG == "#03091a"
-        assert C.PANEL == "#081018"
-        assert C.PANEL2 == "#0c1a28"
-        assert C.PANEL3 == "#102235"
+        assert C.PANEL == "#06112b"
+        assert C.PANEL2 == "#0a1b38"
+        assert C.PANEL3 == "#10274a"
         assert C.PRI == DEFAULT_UI_COLOR
         assert C.TEXT == "#8ffcff"
 

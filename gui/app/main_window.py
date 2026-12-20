@@ -331,7 +331,20 @@ def _close_icon_path() -> str:
         return ""
 
 
-_metrics = _SysMetrics()
+# System telemetry starts a daemon polling thread. Defer it until a visible
+# main-window instance actually asks for its first sample; importing the UI
+# module alone should not start background work.
+_metrics: _SysMetrics | None = None
+_metrics_lock = threading.Lock()
+
+
+def _get_metrics() -> _SysMetrics:
+    global _metrics
+    if _metrics is None:
+        with _metrics_lock:
+            if _metrics is None:
+                _metrics = _SysMetrics()
+    return _metrics
 
 
 class HudCanvas(QWidget):
@@ -11816,7 +11829,7 @@ class MainWindow(QMainWindow):
             )
 
     def _update_metrics(self):
-        snap = _metrics.snapshot()
+        snap = _get_metrics().snapshot()
 
         # CPU
         cpu = snap["cpu"]

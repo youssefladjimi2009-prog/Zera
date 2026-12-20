@@ -261,7 +261,12 @@ class CursorAssistantUiTests(unittest.TestCase):
                 self.assertFalse(pixmap.isNull())
                 self.assertGreater(pixmap.toImage().pixelColor(12, 12).alpha(), 0)
                 image = pixmap.toImage()
-                rendered.add(image.bits().tobytes()[: image.sizeInBytes()])
+                bits = image.bits()
+                if hasattr(bits, "asstring"):
+                    pixels = bits.asstring(image.sizeInBytes())
+                else:
+                    pixels = bits.tobytes()[: image.sizeInBytes()]
+                rendered.add(pixels)
         self.assertEqual(len(rendered), len(config_manager.CURSOR_STYLES))
 
     def test_quick_actions_use_a_compact_card_not_a_radial_overlay(self):

@@ -94,6 +94,13 @@ from PyQt6.QtGui import (
     QActionGroup,
 )
 
+# QFileSystemModel is exposed by QtWidgets in PySide6 and by QtGui in PyQt6.
+# Keep the import compatible with the optional PyQt6 test binding.
+try:
+    from PyQt6.QtGui import QFileSystemModel
+except ImportError:
+    from PyQt6.QtWidgets import QFileSystemModel
+
 # Video playback for the HUD. Part of PyQt6, so it costs no new dependency —
 # but the multimedia plugins are a separate piece of the Qt install and can be
 # absent on a stripped-down system, so a failure here disables one feature
@@ -114,7 +121,6 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QFileDialog,
-    QFileSystemModel,
     QFrame,
     QGridLayout,
     QHBoxLayout,

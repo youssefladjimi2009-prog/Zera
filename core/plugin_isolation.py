@@ -234,13 +234,26 @@ def shutdown_plugin_workers(timeout: float = 2.5) -> bool:
                 except (OSError, ValueError):
                     pass
 
-            # Reap workers using the remaining shared deadline.
-            for process in workers:
-                if not process.is_alive():
-                    continue
-                remaining = max(0.0, deadline - time.monotonic())
-                if remaining:
-                    process.join(remaining)
+            # Recheck and reap against the shared deadline. A process may still
+            # be completing its spawn handshake when the first kill request is
+            # sent, so repeat the request while it remains alive.
+            while True:
+                alive = [process for process in workers if process.is_alive()]
+                if not alive:
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                for process in alive:
+                    try:
+                        process.kill()
+                    except (OSError, ValueError):
+                        pass
+                wait_for = min(0.1, max(0.0, deadline - time.monotonic()))
+                if wait_for <= 0:
+                    break
+                for process in alive:
+                    process.join(wait_for)
 
             return all(not process.is_alive() for process in workers)
         finally:

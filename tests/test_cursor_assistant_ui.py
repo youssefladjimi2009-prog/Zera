@@ -76,18 +76,6 @@ class CursorAssistantUiTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    @classmethod
-    def tearDownClass(cls):
-        for widget in cls.app.topLevelWidgets():
-            try:
-                widget.close()
-                widget.deleteLater()
-            except RuntimeError:
-                continue
-        cls.app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        cls.app.processEvents()
-        super().tearDownClass()
-
     def test_adaptive_side_panels_can_hide_hud_without_collapsing_left_navigation(self):
         left_panel = QWidget()
         left_panel.setMinimumWidth(150)
